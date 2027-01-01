@@ -8,6 +8,7 @@ import {
   BarElement,
   CategoryScale,
   LinearScale,
+  TooltipItem,
 } from "chart.js";
 import { data } from "../data";
 
@@ -52,7 +53,7 @@ const ActivityDistributionOverTimeChart: React.FC = () => {
       },
       tooltip: {
         callbacks: {
-          label: function (tooltipItem: any) {
+          label: function (tooltipItem: TooltipItem<"bar">) {
             return `${tooltipItem.dataset.label}: ${tooltipItem.raw}`;
           },
         },

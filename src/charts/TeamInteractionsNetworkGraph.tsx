@@ -4,7 +4,7 @@ import { ForceGraph3D } from "react-force-graph";
 import { data } from "../data";
 
 // Generate dummy links for demonstration
-const generateLinks = (nodes: any[]) => {
+const generateLinks = (nodes: { id: string }[]) => {
   const links = [];
   for (let i = 0; i < nodes.length - 1; i++) {
     for (let j = i + 1; j < nodes.length; j++) {

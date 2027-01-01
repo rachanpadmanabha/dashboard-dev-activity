@@ -1,189 +1,107 @@
-import React, { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import React from "react";
+import { Link, NavLink } from "react-router-dom";
 import {
-  FaTachometerAlt,
-  FaChartLine,
-  FaListAlt,
-  FaCog,
-  FaUsers,
-  FaBars,
-  FaTimes,
-} from "react-icons/fa";
-import { motion } from "framer-motion";
+  LuBarChart3,
+  LuCalendarDays,
+  LuSettings,
+  LuUsers,
+} from "react-icons/lu";
+import { User } from "../types";
 
-const Sidebar: React.FC = () => {
-  const location = useLocation();
-  const [isOpen, setIsOpen] = useState(false);
+// eslint-disable-next-line react-refresh/only-export-components
+export const pages = [
+  { to: "/overview", label: "Overview", icon: LuCalendarDays },
+  { to: "/activity", label: "Activity", icon: LuBarChart3 },
+  { to: "/users", label: "Users", icon: LuUsers },
+  { to: "/settings", label: "Settings", icon: LuSettings },
+];
 
-  const toggleMenu = () => {
-    setIsOpen(!isOpen);
-  };
+const Mark: React.FC = () => (
+  <svg viewBox="0 0 16 16" className="size-6 shrink-0" aria-hidden="true">
+    <path fill="var(--accent)" d="M1 1h9v4H1zM6 6h9v4H6zM1 11h4v4H1z" />
+    <path fill="var(--rail-ink-2)" opacity=".45" d="M11 1h4v4h-4zM1 6h4v4H1zM6 11h9v4H6z" />
+  </svg>
+);
 
-  const closeMenu = () => {
-    setIsOpen(false);
-  };
+const Initials: React.FC<{ name: string }> = ({ name }) => (
+  <span
+    aria-hidden="true"
+    className="grid size-8 shrink-0 place-items-center rounded-md bg-rail-raised text-xs font-medium text-rail-ink"
+  >
+    {name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()}
+  </span>
+);
 
-  return (
-    <div>
-      {/* Burger Menu Icon */}
-      {!isOpen && (
-        <div className="fixed top-0 left-0 z-50 block lg:hidden p-4 text-gray-900">
-          <button
-            className="text-white bg-gray-800 p-2 rounded"
-            onClick={toggleMenu}
-          >
-            {<FaBars />}
-          </button>
-        </div>
-      )}
-
-      {/* Sidebar */}
-      <div
-        className={`fixed top-0 left-0 h-screen w-64 bg-gray-900 text-white flex flex-col shadow-lg transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:relative lg:w-80 lg:translate-x-0 lg:flex`}
+/** Tab bar on phones, icon rail on tablets, full sidebar on wide screens. */
+const Sidebar: React.FC<{ user: User }> = ({ user }) => (
+  <>
+    <header className="on-rail flex h-14 items-center justify-between bg-rail px-4 text-rail-ink md:hidden">
+      <Link to="/overview" className="flex items-center gap-2.5 font-medium">
+        <Mark />
+        Developer Activity
+      </Link>
+      <Link
+        to="/settings#profile"
+        className="grid size-11 place-items-center"
+        aria-label={`Your profile, ${user.name}`}
       >
-        {/* Header */}
-        <div className="p-4 text-2xl font-bold flex items-center space-x-2 border-b border-gray-700 bg-gray-800">
-          <FaTachometerAlt className="text-yellow-400" />
-          <span>Dashboard</span>
-        </div>
+        <Initials name={user.name} />
+      </Link>
+    </header>
 
-        {/* Navigation */}
-        <nav className="flex-1 px-2 mt-4">
-          <SidebarLink
-            to="/overview"
-            icon={<FaChartLine />}
-            label="Overview"
-            isActive={location.pathname === "/overview"}
-            onClick={closeMenu}
-          />
-          <SidebarLink
-            to="/activity"
-            icon={<FaListAlt />}
-            label="Activity"
-            isActive={location.pathname === "/activity"}
-            onClick={closeMenu}
-          />
-          <SidebarLink
-            to="/settings"
-            icon={<FaCog />}
-            label="Settings"
-            isActive={location.pathname === "/settings"}
-            onClick={closeMenu}
-          />
-          <SidebarLink
-            to="/users"
-            icon={<FaUsers />}
-            label="Users"
-            isActive={location.pathname === "/users"}
-            onClick={closeMenu}
-          />
-        </nav>
-
-        {/* User Profile Section */}
-        <div className="p-4 border-t border-gray-700 bg-gray-800 flex items-center space-x-4 mt-auto">
-          <i className="fa fa-user text-2xl" aria-hidden="true" />
-          <div className="text-gray-300">
-            <p className="font-semibold text-lg">John Doe</p>
-            <p className="text-sm">john.doe@example.com</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile Menu */}
-      <div
-        className={`fixed top-0 left-0 h-screen w-64 bg-gray-900 text-white flex flex-col shadow-lg transition-transform duration-300 ease-in-out z-40 lg:hidden ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        {/* Header */}
-        <div className="p-4 text-2xl font-bold flex items-center space-x-2 border-b border-gray-700 bg-gray-800">
-          <FaTachometerAlt className="text-yellow-400" />
-          <span>Dashboard</span>
-          {isOpen && (
-            <div className="lg:hidden p-4 text-gray-900">
-              <button
-                className="text-white bg-gray-800 p-2 rounded"
-                onClick={toggleMenu}
-              >
-                {<FaTimes />}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 px-2 mt-4">
-          <SidebarLink
-            to="/overview"
-            icon={<FaChartLine />}
-            label="Overview"
-            isActive={location.pathname === "/overview"}
-            onClick={closeMenu}
-          />
-          <SidebarLink
-            to="/activity"
-            icon={<FaListAlt />}
-            label="Activity"
-            isActive={location.pathname === "/activity"}
-            onClick={closeMenu}
-          />
-          <SidebarLink
-            to="/settings"
-            icon={<FaCog />}
-            label="Settings"
-            isActive={location.pathname === "/settings"}
-            onClick={closeMenu}
-          />
-          <SidebarLink
-            to="/users"
-            icon={<FaUsers />}
-            label="Users"
-            isActive={location.pathname === "/users"}
-            onClick={closeMenu}
-          />
-        </nav>
-      </div>
-    </div>
-  );
-};
-
-interface SidebarLinkProps {
-  to: string;
-  icon: React.ReactElement;
-  label: string;
-  isActive: boolean;
-  onClick?: () => void; // Added onClick prop
-}
-
-const SidebarLink: React.FC<SidebarLinkProps> = ({
-  to,
-  icon,
-  label,
-  isActive,
-  onClick, // Destructure onClick prop
-}) => {
-  return (
-    <motion.div
-      whileHover={{ scale: 1.05, backgroundColor: "#4b5563" }}
-      whileTap={{ scale: 0.95 }}
-      transition={{ duration: 0.3 }}
+    <nav
+      aria-label="Main"
+      className="on-rail fixed inset-x-0 bottom-0 z-40 shrink-0 border-rail-line bg-rail pb-[env(safe-area-inset-bottom)] text-rail-ink max-md:border-t md:sticky md:top-0 md:flex md:h-dvh md:w-20 md:flex-col md:border-r md:pb-0 xl:w-60"
     >
       <Link
-        to={to}
-        className={`flex items-center py-3 px-4 rounded-md transition-colors ${
-          isActive
-            ? "bg-gray-700 text-yellow-300"
-            : "text-gray-300 hover:bg-gray-700"
-        }`}
-        onClick={onClick} // Add onClick handler
+        to="/overview"
+        className="mx-auto mt-4 hidden h-10 items-center gap-2.5 rounded-md font-medium md:flex xl:mx-3 xl:px-3"
+        aria-label="Developer Activity"
       >
-        <span className="mr-4 text-2xl">{icon}</span>
-        <span className="text-lg font-medium">{label}</span>
+        <Mark />
+        <span className="hidden xl:inline">Developer Activity</span>
       </Link>
-    </motion.div>
-  );
-};
+
+      <div className="md:mt-5 md:px-2 xl:px-3">
+        <ul className="grid grid-cols-4 md:flex md:flex-col md:gap-1">
+          {pages.map(({ to, label, icon: Icon }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                className={({ isActive }) =>
+                  `flex h-[3.75rem] flex-col items-center justify-center gap-1 text-xs transition-colors duration-100 focus-visible:-outline-offset-2 md:h-14 md:rounded-md xl:h-10 xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:text-base ${
+                    isActive
+                      ? "font-medium text-rail-ink md:bg-rail-raised [&>svg]:text-accent"
+                      : "text-rail-2 hover:text-rail-ink"
+                  }`
+                }
+              >
+                <Icon className="size-5 shrink-0 xl:size-[1.125rem]" aria-hidden="true" />
+                {label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <Link
+        to="/settings#profile"
+        className="mb-3 mt-auto hidden items-center justify-center gap-3 rounded-md p-2 transition-colors duration-100 hover:bg-rail-raised md:mx-2 md:flex xl:mx-3 xl:justify-start"
+      >
+        <Initials name={user.name} />
+        <span className="sr-only">Your profile, </span>
+        <span className="min-w-0 max-xl:sr-only">
+          <span className="block truncate text-sm font-medium">{user.name}</span>
+          <span className="block truncate text-xs text-rail-2">{user.email}</span>
+        </span>
+      </Link>
+    </nav>
+  </>
+);
 
 export default Sidebar;

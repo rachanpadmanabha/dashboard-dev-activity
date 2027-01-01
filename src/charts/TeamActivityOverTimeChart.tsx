@@ -1,86 +1,62 @@
-// src/components/TeamActivityOverTimeChart.tsx
 import React from "react";
-import { Line } from "react-chartjs-2";
+import { Bar } from "react-chartjs-2";
 import {
-  Chart as ChartJS,
-  LineElement,
-  PointElement,
-  Tooltip,
-  Legend,
-  CategoryScale,
-  LinearScale,
-} from "chart.js";
-import { data } from "../data";
+  activities,
+  dates,
+  dayOfMonth,
+  shortDate,
+  teamOnDay,
+  title,
+  weekday,
+} from "../lib/metrics";
+import { useResolvedTheme } from "../lib/theme";
+import { baseOptions, css, xAxis, yAxis } from "./chartSetup";
 
-// Register required components for ChartJS
-ChartJS.register(
-  LineElement,
-  PointElement,
-  Tooltip,
-  Legend,
-  CategoryScale,
-  LinearScale
-);
-
-const options = {
-  responsive: true,
-  plugins: {
-    legend: {
-      display: true,
-      position: "top" as const,
-    },
-    title: {
-      display: true,
-      text: "Team Activity Over Time",
-    },
-    tooltip: {
-      callbacks: {
-        label: function (tooltipItem: any) {
-          return `${tooltipItem.dataset.label}: ${tooltipItem.raw}`;
-        },
-      },
-    },
-  },
-  scales: {
-    x: {
-      title: {
-        display: true,
-        text: "Time",
-      },
-      type: "category" as const,
-      labels: data.AuthorWorklog.rows.map((row) => row.name), // Assuming 'name' represents time or date
-    },
-    y: {
-      title: {
-        display: true,
-        text: "Activity Count",
-      },
-    },
-  },
-};
-
+/** Team activity per day, stacked by type. */
 const TeamActivityOverTimeChart: React.FC = () => {
-  const labels = data.AuthorWorklog.activityMeta.map(
-    (activity) => activity.label
+  const theme = useResolvedTheme();
+  const base = baseOptions();
+
+  return (
+    <Bar
+      key={theme}
+      role="img"
+      aria-label="Stacked columns of team activity for each day. The same figures are in the table below."
+      data={{
+        labels: dates.map((date) => [weekday(date), dayOfMonth(date)]),
+        datasets: activities
+          .map((a) => ({
+            label: title(a),
+            data: dates.map((_, i) => teamOnDay(a.key, i)),
+            backgroundColor: css(a.color),
+            // A surface-coloured edge separates neighbouring segments.
+            borderColor: css("var(--surface)"),
+            borderWidth: { top: 2 },
+            borderSkipped: false as const,
+            maxBarThickness: 24,
+          }))
+          .filter((set) => set.data.some(Boolean)),
+      }}
+      options={{
+        ...base,
+        scales: {
+          x: { ...xAxis(), stacked: true },
+          y: { ...yAxis(), stacked: true },
+        },
+        plugins: {
+          tooltip: {
+            ...base.plugins.tooltip,
+            filter: (item) => Number(item.raw) > 0,
+            callbacks: {
+              title: ([item]) => (item ? shortDate(dates[item.dataIndex]) : ""),
+              footer: (items) =>
+                `${items.reduce((n, item) => n + Number(item.raw), 0)} in total`,
+            },
+          },
+        },
+      }}
+    />
   );
-
-  const chartData = {
-    labels: data.AuthorWorklog.rows.map((row) => row.name), // Adjust as needed for actual time data
-    datasets: data.AuthorWorklog.activityMeta.map((activity) => ({
-      label: activity.label,
-      data: data.AuthorWorklog.rows.map((row) => {
-        const activityItem = row.totalActivity.find(
-          (a) => a.name === activity.label
-        );
-        return activityItem ? parseInt(activityItem.value) : 0;
-      }),
-      borderColor: activity.fillColor,
-      backgroundColor: "rgba(0, 0, 0, 0)", // Transparent background for lines
-      fill: false,
-    })),
-  };
-
-  return <Line data={chartData} options={options} />;
 };
 
 export default TeamActivityOverTimeChart;
