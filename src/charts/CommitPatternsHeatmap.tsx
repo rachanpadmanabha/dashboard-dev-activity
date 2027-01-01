@@ -1,58 +1,72 @@
-// src/components/CommitPatternsHeatmap.tsx
 import React from "react";
-import CalendarHeatmap from "react-calendar-heatmap";
-import "react-calendar-heatmap/dist/styles.css";
-import { data } from "../data";
+import { heatLevel } from "../lib/logic";
+import {
+  dates,
+  dayOfMonth,
+  longDate,
+  teamOnDay,
+  weekdayIndex,
+} from "../lib/metrics";
 
-// Adjust the type to match the expected input type
-type HeatmapValue = {
-  date: string;
-  count?: number;
-};
+const commits = dates.map((_, i) => teamOnDay("Commits", i));
+const max = Math.max(0, ...commits);
+const offset = dates.length ? weekdayIndex(dates[0]) : 0;
+const weeks = Array.from(
+  { length: Math.ceil((offset + dates.length) / 7) },
+  (_, week) => Array.from({ length: 7 }, (_, day) => week * 7 + day - offset)
+);
 
-const CommitPatternsHeatmap: React.FC = () => {
-  // Format heatmap data correctly
-  const heatmapData: HeatmapValue[] = data.AuthorWorklog.rows.flatMap((row) =>
-    row.dayWiseActivity.map((day) => ({
-      date: new Date(day.date).toISOString().split("T")[0], // Format date as ISO string
-      count: day.items.children.reduce(
-        (sum, activity) => sum + parseInt(activity.count),
-        0
-      ),
-    }))
-  );
-
-  // Map count to Tailwind classes
-  const classForValue = (value: HeatmapValue | undefined) => {
-    if (!value || !value.count) return "bg-gray-100"; // Default empty state class
-
-    if (value.count > 10) return "bg-green-500"; // High activity
-    if (value.count > 5) return "bg-green-200"; // Medium activity
-    return "bg-gray-200"; // Low activity
-  };
-
-  return (
-    <div className="heatmap-container">
-      <CalendarHeatmap
-        startDate={new Date("2024-01-01")}
-        endDate={new Date("2024-12-31")}
-        values={heatmapData}
-        classForValue={(value) => {
-          if (!value) {
-            return "color-empty";
-          }
-          return `color-github-${value.count}`;
-        }}
-        tooltipDataAttrs={(value: { date: any; count: any }) => {
-          if (!value) return {};
-          return {
-            "data-tip": `${value.date} has count: ${value.count || 0}`,
-          };
-        }}
-        showMonthLabels
-      />
-    </div>
-  );
-};
+/** A calendar cut to the dates in the data. */
+const CommitPatternsHeatmap: React.FC = () => (
+  <>
+    <table className="-mx-0.5 w-[calc(100%+0.25rem)] table-fixed border-separate border-spacing-0.5">
+      <thead>
+        <tr className="text-xs text-ink-2">
+          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+            <th key={day} scope="col" className="pb-1 text-left font-normal">
+              {day}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {weeks.map((week) => (
+          <tr key={week[0]}>
+            {week.map((i) => {
+              const inRange = i >= 0 && i < dates.length;
+              const level = inRange ? heatLevel(commits[i], max) : 0;
+              return (
+                <td
+                  key={i}
+                  className={`h-16 rounded xl:h-28 p-1.5 align-top ${
+                    level ? `heat-${level}` : inRange ? "bg-sunken text-ink-2" : ""
+                  }`}
+                >
+                  {inRange && (
+                    <>
+                      <span className="block text-xs" aria-hidden="true">
+                        {dayOfMonth(dates[i])}
+                      </span>
+                      <span className="sr-only">{longDate(dates[i])}: </span>
+                      <span className="block text-lg font-medium tabular-nums">
+                        {commits[i]}
+                      </span>
+                      <span className="sr-only"> commits</span>
+                    </>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {max > 0 && (
+      <p className="mt-3 text-sm text-ink-2">
+        Busiest day: {longDate(dates[commits.indexOf(max)])}, {max} commits
+      </p>
+    )}
+  </>
+);
 
 export default CommitPatternsHeatmap;

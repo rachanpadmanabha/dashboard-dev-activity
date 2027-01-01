@@ -1,123 +1,200 @@
-// src/pages/Settings.tsx
-import React from "react";
-import { motion } from "framer-motion";
-import {
-  FaUserCog,
-  FaLock,
-  FaLanguage,
-  FaBell,
-  FaInfoCircle,
-} from "react-icons/fa";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { LuMonitor, LuMoon, LuSun } from "react-icons/lu";
+import { PageHeader } from "../components/Page";
+import UserDialog from "../components/UserDialog";
+import { setTheme, useThemePreference } from "../lib/theme";
+import { User } from "../types";
 
-const Settings: React.FC = () => {
-  const cardDetails = [
-    {
-      icon: <FaUserCog className="text-white text-3xl" />,
-      bgColor: "bg-teal-600",
-      title: "User Profile",
-      description:
-        "Update your personal information and manage your account details.",
-      buttonText: "Manage Profile",
-      textColor: "text-teal-400",
-      buttonColor: "text-teal-400",
-    },
-    {
-      icon: <FaLock className="text-white text-3xl" />,
-      bgColor: "bg-yellow-600",
-      title: "Security",
-      description:
-        "Enhance your account security by updating your password and managing security settings.",
-      buttonText: "Manage Security",
-      textColor: "text-yellow-400",
-      buttonColor: "text-yellow-400",
-    },
-    {
-      icon: <FaLanguage className="text-white text-3xl" />,
-      bgColor: "bg-blue-600",
-      title: "Language",
-      description:
-        "Select your preferred language for the interface and notifications.",
-      buttonText: "Change Language",
-      textColor: "text-blue-400",
-      buttonColor: "text-blue-400",
-    },
-    {
-      icon: <FaBell className="text-white text-3xl" />,
-      bgColor: "bg-red-600",
-      title: "Notifications",
-      description:
-        "Manage your notification preferences and stay updated with important alerts.",
-      buttonText: "Manage Notifications",
-      textColor: "text-red-400",
-      buttonColor: "text-red-400",
-    },
-    {
-      icon: <FaInfoCircle className="text-white text-3xl" />,
-      bgColor: "bg-gray-600",
-      title: "About",
-      description:
-        "Learn more about the application, its features, and the development team.",
-      buttonText: "Learn More",
-      textColor: "text-gray-400",
-      buttonColor: "text-gray-400",
-    },
-  ];
+const Row: React.FC<{
+  id: string;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}> = ({ id, title, description, children }) => (
+  <section
+    id={id}
+    aria-labelledby={`${id}-title`}
+    className="grid gap-4 border-t border-line px-4 py-6 md:px-8 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-10"
+  >
+    <div className="max-w-prose">
+      <h2 id={`${id}-title`} className="text-lg font-semibold">
+        {title}
+      </h2>
+      <p className="mt-1 text-ink-2">{description}</p>
+    </div>
+    <div className="max-w-2xl">{children}</div>
+  </section>
+);
+
+const themes = [
+  { value: "system", label: "System", icon: LuMonitor },
+  { value: "light", label: "Light", icon: LuSun },
+  { value: "dark", label: "Dark", icon: LuMoon },
+] as const;
+
+const ThemePicker: React.FC = () => {
+  const preference = useThemePreference();
+  return (
+    <fieldset className="inline-flex rounded-md border border-control p-0.5">
+      <legend className="sr-only">Theme</legend>
+      {themes.map(({ value, label, icon: Icon }) => (
+        <label
+          key={value}
+          className="flex h-10 cursor-pointer items-center gap-2 rounded px-3 text-ink-2 transition-colors duration-100 hover:text-ink has-[:checked]:bg-ink has-[:checked]:font-medium has-[:checked]:text-surface has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)] md:h-8"
+        >
+          <input
+            type="radio"
+            name="theme"
+            className="sr-only"
+            checked={preference === value}
+            onChange={() => setTheme(value)}
+          />
+          <Icon aria-hidden="true" className="size-4" />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+};
+
+/** Listed so people know it is planned, but it has nothing behind it yet. */
+const Unavailable: React.FC<{ action: string }> = ({ action }) => (
+  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <button className="btn btn-quiet" disabled>
+      {action}
+    </button>
+    <span className="text-sm text-ink-2">Not available yet</span>
+  </div>
+);
+
+const about = [
+  {
+    to: "/activity",
+    name: "Analytics",
+    text: "Commits, pull requests, reviews and incidents across the team",
+  },
+  {
+    to: "/overview",
+    name: "Performance",
+    text: "Who was active on each day, and who may be at risk of burnout",
+  },
+  {
+    to: "/users",
+    name: "User management",
+    text: "User accounts, their roles and their status",
+  },
+];
+
+interface SettingsProps {
+  user: User;
+  setUsers: React.Dispatch<React.SetStateAction<User[]>>;
+}
+
+const Settings: React.FC<SettingsProps> = ({ user, setUsers }) => {
+  const [open, setOpen] = useState(false);
+  const [edits, setEdits] = useState(0);
 
   return (
-    <div className="p-8 rounded-lg bg-gradient-to-r from-gray-800 via-gray-900 to-black min-h-screen dark:bg-gray-900">
-      {/* Header Section */}
-      <header className="mb-12 text-center">
-        <h1 className="text-4xl font-bold text-teal-400 dark:text-teal-300">
-          Settings
-        </h1>
-        <p className="mt-4 text-gray-300 dark:text-gray-400">
-          Customize your preferences and manage your account settings here.
-        </p>
-      </header>
+    <>
+      <PageHeader title="Settings" />
 
-      {/* Settings Sections */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {cardDetails.map(
-          (
-            {
-              icon,
-              bgColor,
-              title,
-              description,
-              buttonText,
-              textColor,
-              buttonColor,
-            },
-            index
-          ) => (
-            <motion.div
-              key={title}
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.2 }}
-              className={`bg-gray-800 shadow-lg rounded-lg p-6 transform hover:scale-105 transition-transform duration-300 dark:bg-gray-800 dark:text-white`}
-            >
-              <div
-                className={`flex items-center justify-center ${bgColor} p-4 rounded-full mb-4`}
-              >
-                {icon}
-              </div>
-              <h2
-                className={`text-xl font-semibold ${textColor} dark:${textColor} mb-2`}
-              >
-                {title}
-              </h2>
-              <p className="text-gray-300 dark:text-gray-400">{description}</p>
-              <button
-                className={`mt-4 ${buttonColor} dark:${buttonColor} hover:underline`}
-              >
-                {buttonText}
-              </button>
-            </motion.div>
-          )
-        )}
-      </section>
-    </div>
+      <Row
+        id="profile"
+        title="User profile"
+        description="Your personal information and account details."
+      >
+        <dl className="mb-4 grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+          <dt className="text-ink-2">Name</dt>
+          <dd className="break-words">{user.name}</dd>
+          <dt className="text-ink-2">Email</dt>
+          <dd className="break-words">{user.email}</dd>
+          <dt className="text-ink-2">Role</dt>
+          <dd>{user.role}</dd>
+        </dl>
+        <button
+          className="btn btn-quiet"
+          onClick={() => {
+            setEdits((n) => n + 1);
+            setOpen(true);
+          }}
+        >
+          Edit profile
+        </button>
+      </Row>
+
+      <Row
+        id="appearance"
+        title="Appearance"
+        description="System follows your device. Saved in this browser."
+      >
+        <ThemePicker />
+      </Row>
+
+      <Row
+        id="security"
+        title="Security"
+        description="Your password and security settings."
+      >
+        <Unavailable action="Manage security" />
+      </Row>
+
+      <Row
+        id="language"
+        title="Language"
+        description="The language for the interface and notifications."
+      >
+        <Unavailable action="Change language" />
+      </Row>
+
+      <Row
+        id="notifications"
+        title="Notifications"
+        description="Which alerts you get, and how."
+      >
+        <Unavailable action="Manage notifications" />
+      </Row>
+
+      <Row id="about" title="About" description="What this dashboard covers.">
+        <ul className="space-y-3">
+          {about.map(({ to, name, text }) => (
+            <li key={to}>
+              <Link to={to} className="link">
+                {name}
+              </Link>
+              <p className="mt-0.5 text-ink-2">{text}</p>
+            </li>
+          ))}
+        </ul>
+        <figure className="mt-6 max-w-prose border-t border-line pt-5">
+          <blockquote>
+            &ldquo;This dashboard has completely transformed the way we manage
+            our data. The intuitive design and powerful features make it a
+            must-have tool for tracking and analyzing our team&rsquo;s
+            performance. Highly recommended!&rdquo;
+          </blockquote>
+          <figcaption className="mt-2 text-sm text-ink-2">
+            Jordan Smith, Product Manager at Innovate Ltd.
+          </figcaption>
+        </figure>
+      </Row>
+
+      <UserDialog
+        open={open}
+        user={user}
+        formKey={`profile-${edits}`}
+        title="Edit profile"
+        onClose={() => setOpen(false)}
+        onSave={(draft) => {
+          setUsers((all) =>
+            all.some((u) => u.id === user.id)
+              ? all.map((u) => (u.id === user.id ? { ...draft, id: u.id } : u))
+              : [{ ...draft, id: user.id }, ...all]
+          );
+          setOpen(false);
+        }}
+      />
+    </>
   );
 };
 

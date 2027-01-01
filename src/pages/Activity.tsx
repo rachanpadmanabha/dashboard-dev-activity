@@ -1,237 +1,147 @@
-import React, { Suspense, lazy, startTransition } from "react";
+import React from "react";
+import ActivityDistribution from "../charts/ActivityDistributionPieChart";
+import CodeReviews from "../charts/CodeReviewDistributionChart";
+import CommitPatterns from "../charts/CommitPatternsHeatmap";
+import Composition from "../charts/DeveloperActivityCompositionChart";
+import IncidentsResolved from "../charts/IncidentResponseTimeChart";
+import { lazyChart } from "../charts/lazyChart";
+import PREfficiency from "../charts/PRProcessEfficiencyGaugeChart";
+import { ChartFrame, PageHeader, Panel } from "../components/Page";
+import TopPerformerCard from "../components/TopPerformerCard";
+import {
+  activities,
+  dates,
+  period,
+  plural,
+  shortDate,
+  teamOnDay,
+  teamTotal,
+  title,
+  undated,
+} from "../lib/metrics";
 
-// Lazy load chart components
-const ActivityDistributionPieChart = lazy(
-  () => import("../charts/ActivityDistributionPieChart")
-);
-const TopPerformerCard = lazy(() => import("../components/TopPerformerCard"));
-const CodeReviewDistributionChart = lazy(
-  () => import("../charts/CodeReviewDistributionChart")
-);
-const ActivityDistributionOverTimeChart = lazy(
-  () => import("../charts/ActivityDistributionOverTimeChart")
-);
-const BurnoutRisk = lazy(() => import("../charts/BurnoutRisk"));
-const PRProcessEfficiencyGauge = lazy(
-  () => import("../charts/PRProcessEfficiencyGaugeChart")
-);
-const CommitPatternsHeatmap = lazy(
-  () => import("../charts/CommitPatternsHeatmap")
-);
-const IncidentResponseTimeLineChart = lazy(
-  () => import("../charts/IncidentResponseTimeChart")
-);
-const DeveloperActivityStackedBarChart = lazy(
-  () => import("../charts/DeveloperActivityCompositionChart")
-);
-const TeamActivityOverTimeLineChart = lazy(
+const TeamActivityOverTime = lazyChart(
   () => import("../charts/TeamActivityOverTimeChart")
 );
 
-import { data } from "../data";
+const stats = ["Commits", "PR Open", "PR Merged", "Incidents Resolved"]
+  .map((key) => activities.find((a) => a.key === key))
+  .filter((a) => a !== undefined);
 
-const InfoCard: React.FC<{ title: string; value: number; icon: string }> = ({
-  title,
-  value,
-  icon,
-}) => (
-  <div className="bg-white p-6 rounded-lg shadow-lg flex items-center justify-between transform transition-transform hover:scale-105">
-    <div>
-      <h3 className="text-lg font-semibold text-gray-700">{title}</h3>
-      <p className="text-2xl font-bold text-gray-900">{value}</p>
-    </div>
-    <div className="text-4xl" aria-label={title}>
-      {icon}
-    </div>
-  </div>
+const dated = activities.filter((a) =>
+  dates.some((_, i) => teamOnDay(a.key, i) > 0)
 );
 
-const ActivityPage: React.FC = () => {
-  const { AuthorWorklog } = data;
+const ActivityPage: React.FC = () => (
+  <>
+    <PageHeader title="Activity">
+      <p className="text-ink-2">{period}</p>
+    </PageHeader>
 
-  // Info card data
-  const infoCards = [
-    {
-      title: "Total Commits",
-      value: AuthorWorklog.rows.reduce(
-        (total, row) =>
-          total +
-          (Number(row.totalActivity.find((a) => a.name === "Commits")?.value) ||
-            0),
-        0
-      ),
-      icon: "📊",
-    },
-    {
-      title: "Total PR Opened",
-      value: AuthorWorklog.rows.reduce(
-        (total, row) =>
-          total +
-          (Number(row.totalActivity.find((a) => a.name === "PR Open")?.value) ||
-            0),
-        0
-      ),
-      icon: "🔓",
-    },
-    {
-      title: "Total Incidents Resolved",
-      value: AuthorWorklog.rows.reduce(
-        (total, row) =>
-          total +
-          (Number(
-            row.totalActivity.find((a) => a.name === "Incidents Resolved")
-              ?.value
-          ) || 0),
-        0
-      ),
-      icon: "✅",
-    },
-    {
-      title: "Total PR Merged",
-      value: AuthorWorklog.rows.reduce(
-        (total, row) =>
-          total +
-          (Number(
-            row.totalActivity.find((a) => a.name === "PR Merged")?.value
-          ) || 0),
-        0
-      ),
-      icon: "🔀",
-    },
-  ];
+    <dl className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5">
+      {stats.map((a, i) => (
+        <div
+          key={a.key}
+          className={`border-t border-line px-4 py-4 md:px-8 ${
+            i % 2 ? "border-l" : ""
+          } ${i ? "md:border-l" : ""}`}
+        >
+          <dt className="text-sm text-ink-2">{title(a)}</dt>
+          <dd className="mt-1 text-2xl font-medium">{teamTotal(a.key)}</dd>
+        </div>
+      ))}
+      <TopPerformerCard />
+    </dl>
 
-  return (
-    <div className="p-6 rounded-lg bg-gradient-to-r from-blue-100 to-purple-100 min-h-screen">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">
-          Developer Activity Dashboard
-        </h1>
-        <p className="text-lg text-gray-600">
-          Explore detailed insights into your team's activities, performance,
-          and productivity across various metrics.
-        </p>
-      </header>
-
-      {/* Info Cards */}
-      <section className="mb-8">
-        <div className="flex flex-col gap-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <Suspense fallback={<div>Loading...</div>}>
-              {infoCards.map((card, index) => (
-                <InfoCard key={index} {...card} />
-              ))}
-            </Suspense>
+    <div className="grid xl:grid-cols-3">
+      <Panel title="Team activity over time" className="xl:col-span-2">
+        <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
+          {dated.map((a) => (
+            <li key={a.key} className="flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-sm"
+                style={{ background: a.color }}
+              />
+              {title(a)}
+            </li>
+          ))}
+        </ul>
+        <ChartFrame className="h-64">
+          <TeamActivityOverTime />
+        </ChartFrame>
+        {undated.length > 0 && (
+          <p className="mt-3 text-sm text-ink-2">
+            Not shown, because the source gives them no date:{" "}
+            {undated.map((u) => plural(u.count, u.activity)).join(", ")}
+          </p>
+        )}
+        <details className="mt-3">
+          <summary className="link w-fit cursor-pointer py-1 text-sm">
+            Show as table
+          </summary>
+          <div
+            role="region"
+            aria-label="Team activity by day"
+            tabIndex={0}
+            className="mt-2 overflow-x-auto"
+          >
+            <table className="w-full whitespace-nowrap text-sm">
+              <thead>
+                <tr className="text-ink-2 [&>th]:py-1.5 [&>th]:font-normal">
+                  <th scope="col" className="text-left">
+                    Day
+                  </th>
+                  {dated.map((a) => (
+                    <th key={a.key} scope="col" className="pl-4 text-right">
+                      {title(a)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {dates.map((date, i) => (
+                  <tr key={date} className="border-t border-line">
+                    <th scope="row" className="py-1.5 text-left font-normal">
+                      {shortDate(date)}
+                    </th>
+                    {dated.map((a) => (
+                      <td key={a.key} className="pl-4 text-right tabular-nums">
+                        {teamOnDay(a.key, i)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <Suspense fallback={<div>Loading...</div>}>
-            <TopPerformerCard />
-          </Suspense>
-        </div>
-      </section>
-
-      {/* Commit Patterns Heatmap */}
-      <section className="bg-white p-6 rounded-lg shadow-lg mb-8 transform transition-transform hover:scale-105">
-        <h2 className="text-2xl font-semibold text-gray-800 mb-4">
-          Commit Patterns
-        </h2>
-        <p className="text-gray-700 mb-6">
-          The calendar heatmap below illustrates the distribution of commits
-          over time. It highlights periods of high productivity and identifies
-          trends in code commits, helping to assess the rhythm of development
-          work.
-        </p>
-        <Suspense fallback={<div>Loading...</div>}>
-          <CommitPatternsHeatmap />
-        </Suspense>
-      </section>
-
-      {/* Charts */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-        {/* Pie Chart for Activity Distribution */}
-        <div className="bg-white p-6 rounded-lg col-span-1 shadow-lg transform transition-transform hover:scale-105">
-          <h2 className="text-xl font-semibold mb-4 text-gray-700">
-            Activity Distribution
-          </h2>
-          <Suspense fallback={<div>Loading...</div>}>
-            <ActivityDistributionPieChart />
-          </Suspense>
-        </div>
-
-        {/* Code Review Distribution (Horizontal Bar Chart) */}
-        <div className="bg-white p-6 rounded-lg shadow-lg col-span-1 lg:col-span-2 transform transition-transform hover:scale-105">
-          <h2 className="text-xl font-semibold mb-4 text-gray-700">
-            Code Review Distribution
-          </h2>
-          <p className="text-gray-700 mb-6">
-            The horizontal bar chart below shows the distribution of code
-            reviews across the team, indicating who is contributing to code
-            quality and collaboration.
-          </p>
-          <Suspense fallback={<div>Loading...</div>}>
-            <CodeReviewDistributionChart />
-          </Suspense>
-        </div>
-
-        {/* Incident Response Time (Line Chart) */}
-        <div className="bg-white p-6 rounded-lg shadow-lg col-span-1 lg:col-span-2 transform transition-transform hover:scale-105">
-          <h2 className="text-xl font-semibold mb-4 text-gray-700">
-            Incident Response Time
-          </h2>
-          <p className="text-gray-700 mb-6">
-            This line chart tracks the time taken to respond to incidents over a
-            period. It helps in identifying any delays and measuring the
-            efficiency of incident management.
-          </p>
-          <Suspense fallback={<div>Loading...</div>}>
-            <IncidentResponseTimeLineChart />
-          </Suspense>
-        </div>
-
-        {/* PR Process Efficiency (Gauge Chart) */}
-        <div className="bg-white p-6 rounded-lg col-span-1 shadow-lg transform transition-transform hover:scale-105">
-          <h2 className="text-xl font-semibold mb-4 text-gray-700">
-            PR Process Efficiency
-          </h2>
-          <p className="text-gray-700 mb-6">
-            The gauge chart below measures the efficiency of the pull request
-            process, providing insights into how quickly PRs are reviewed and
-            merged.
-          </p>
-          <Suspense fallback={<div>Loading...</div>}>
-            <PRProcessEfficiencyGauge />
-          </Suspense>
-        </div>
-      </section>
-
-      {/* Developer Activity Composition (Stacked Bar Chart) */}
-      <section className="bg-white p-6 rounded-lg shadow-lg mb-8 transform transition-transform hover:scale-105">
-        <h2 className="text-xl font-semibold mb-4 text-gray-700">
-          Developer Activity Composition
-        </h2>
-        <p className="text-gray-700 mb-6">
-          This stacked bar chart displays the composition of various activities
-          performed by developers, including commits, reviews, and PR
-          activities.
-        </p>
-        <Suspense fallback={<div>Loading...</div>}>
-          <DeveloperActivityStackedBarChart />
-        </Suspense>
-      </section>
-
-      {/* Team Activity Over Time (Line Chart) */}
-      <section className="bg-white p-6 rounded-lg shadow-lg mb-8 transform transition-transform hover:scale-105">
-        <h2 className="text-xl font-semibold mb-4 text-gray-700">
-          Team Activity Over Time
-        </h2>
-        <p className="text-gray-700 mb-6">
-          The line chart below illustrates team activity over time, showing how
-          engagement and contributions fluctuate.
-        </p>
-        <Suspense fallback={<div>Loading...</div>}>
-          <TeamActivityOverTimeLineChart />
-        </Suspense>
-      </section>
+        </details>
+      </Panel>
+      <Panel title="Commit patterns" className="xl:border-l">
+        <CommitPatterns />
+      </Panel>
     </div>
-  );
-};
+
+    <div className="grid xl:grid-cols-3">
+      <Panel title="Activity by developer" className="xl:col-span-2">
+        <Composition />
+      </Panel>
+      <Panel title="Activity distribution" className="xl:border-l">
+        <ActivityDistribution />
+      </Panel>
+    </div>
+
+    <div className="grid border-b border-line md:grid-cols-3">
+      <Panel title="Code reviews">
+        <CodeReviews />
+      </Panel>
+      <Panel title="Incidents resolved" className="md:border-l">
+        <IncidentsResolved />
+      </Panel>
+      <Panel title="PR process efficiency" className="md:border-l">
+        <PREfficiency />
+      </Panel>
+    </div>
+  </>
+);
 
 export default ActivityPage;

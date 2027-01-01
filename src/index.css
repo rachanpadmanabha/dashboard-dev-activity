@@ -1,3 +1,340 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* One variable file per subset covers every weight. */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("./assets/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("./assets/fonts/ibm-plex-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+
+    --page: #f1f1ef;
+    --surface: #ffffff;
+    --sunken: #f1f1ef;
+    --line: #e0e0dd;
+    --control: #8a8a85;
+    --ink: #1b1b1a;
+    --ink-2: #575754;
+    --ink-3: #6b6b67;
+    --accent: #f5c518;
+    --accent-hover: #e8b800;
+    --accent-ink: #1b1b1a;
+    --danger: #b42318;
+    --focus: #1b1b1a;
+
+    --rail: #1b1b1a;
+    --rail-raised: #2d2d2b;
+    --rail-line: #353533;
+    --rail-ink: #f3f3f0;
+    --rail-ink-2: #adada7;
+
+    /* Activity types. Order and steps pass colour-blind separation; see lib/metrics.ts. */
+    --act-commits: #e0a100;
+    --act-reviewed: #a83a74;
+    --act-comments: #2577bb;
+    --act-opened: #cf4534;
+    --act-merged: #00846c;
+    --act-resolved: #8f3519;
+    --act-alerts: #5f50a9;
+    --on-act: #ffffff;
+    --on-commits: #1b1b1a;
+
+    /* Amount, low to high. */
+    --heat-1: #fdeeb0;
+    --heat-2: #f9d95c;
+    --heat-3: #e8b012;
+    --heat-4: #b98200;
+    --on-heat-low: #1b1b1a;
+    --on-heat-high: #1b1b1a;
+
+    --shadow: 0 16px 48px rgb(0 0 0 / 0.24);
+    --backdrop: rgb(0 0 0 / 0.5);
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --page: #121211;
+    --surface: #1b1b1a;
+    --sunken: #272725;
+    --line: #333331;
+    --control: #73736e;
+    --ink: #f0f0ec;
+    --ink-2: #b4b4ae;
+    --ink-3: #9a9a94;
+    --accent-hover: #ffd63d;
+    --danger: #ff8f80;
+    --focus: #f5c518;
+
+    --rail: #121211;
+    --rail-raised: #272725;
+    --rail-line: #2b2b29;
+
+    --act-commits: #c69212;
+    --act-reviewed: #d0609a;
+    --act-comments: #4a90d9;
+    --act-opened: #e8604c;
+    --act-merged: #3aa893;
+    --act-resolved: #c4724a;
+    --act-alerts: #8a78e0;
+    --on-act: #141413;
+    --on-commits: #141413;
+
+    --heat-1: #3a3118;
+    --heat-2: #6a5413;
+    --heat-3: #b58b12;
+    --heat-4: #f5c518;
+    --on-heat-low: #f0f0ec;
+    --on-heat-high: #141413;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+  }
+  html {
+    scrollbar-color: var(--control) transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-surface font-sans text-base text-ink antialiased 3xl:bg-page;
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  th,
+  td {
+    padding: 0;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  main:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .on-rail {
+    --focus: var(--accent);
+  }
+
+  .btn {
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3.5 font-medium;
+    transition: background-color 120ms ease, border-color 120ms ease,
+      transform 140ms var(--ease-out);
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed text-ink-3;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .btn-quiet {
+    @apply border border-control bg-surface text-ink;
+  }
+  .btn-quiet:disabled {
+    @apply border-line;
+  }
+  .btn-icon {
+    @apply w-9 px-0 text-ink-2;
+  }
+
+  /* 16px on small screens stops iOS zooming in when a field takes focus. */
+  .field {
+    @apply h-9 w-full rounded-md border border-control bg-surface px-3 text-lg text-ink md:text-base;
+    transition: border-color 120ms ease;
+  }
+  .field::placeholder {
+    color: var(--ink-3);
+  }
+  .field::-webkit-search-cancel-button {
+    filter: grayscale(1);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+
+  .link {
+    @apply font-medium underline decoration-control underline-offset-4;
+    transition: text-decoration-color 120ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+    .btn-quiet:hover:not(:disabled),
+    .btn-icon:hover {
+      @apply bg-sunken text-ink;
+    }
+    .field:hover {
+      border-color: var(--ink-2);
+    }
+    .link:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+  @media (pointer: coarse) {
+    .btn,
+    .field {
+      @apply h-11;
+    }
+    .btn-icon {
+      @apply w-11;
+    }
+  }
+
+  /* Working days: name | one column per day | summary. On phones the name and
+     summary share a line above a full-width strip of days. */
+  .work-row {
+    display: grid;
+    grid-template-columns: 9rem repeat(var(--days), minmax(0, 1fr)) 10rem;
+  }
+  @media (max-width: 767px) {
+    .work-row {
+      grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+    }
+    .work-name,
+    .work-summary {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .work-name {
+      justify-self: start;
+    }
+    .work-summary {
+      justify-self: end;
+    }
+  }
+  .work-cell:focus-visible {
+    outline-offset: -2px;
+  }
+  .work-cell[data-current="true"] .work-mark {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+}
+
+/* Outside @layer: these names are built at runtime, so Tailwind would purge them. */
+.heat-1,
+.heat-2 {
+  color: var(--on-heat-low);
+}
+.heat-3,
+.heat-4 {
+  color: var(--on-heat-high);
+}
+.heat-1 {
+  background: var(--heat-1);
+}
+.heat-2 {
+  background: var(--heat-2);
+}
+.heat-3 {
+  background: var(--heat-3);
+}
+.heat-4 {
+  background: var(--heat-4);
+}
+
+/* Also unlayered: Tailwind reads `!dialog` in code as an important variant. */
+.dialog {
+  @apply m-auto w-full max-w-md rounded-lg border border-line bg-surface p-0 text-ink;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 150ms ease, transform 150ms var(--ease-out),
+    overlay 150ms allow-discrete, display 150ms allow-discrete;
+}
+.dialog::backdrop {
+  background: var(--backdrop);
+  opacity: 0;
+  transition: opacity 150ms ease, overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+.dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 200ms;
+}
+.dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+/* A sheet within thumb reach on phones. */
+@media (max-width: 639px) {
+  .dialog {
+    @apply mb-0 max-w-none rounded-b-none border-x-0 border-b-0;
+    padding-bottom: env(safe-area-inset-bottom);
+    transform: translateY(100%);
+    transition-timing-function: ease, var(--ease-drawer), ease, ease;
+    transition-duration: 220ms;
+  }
+  .dialog[open] {
+    transition-duration: 320ms;
+  }
+  @starting-style {
+    .dialog[open] {
+      transform: translateY(100%);
+    }
+  }
+}
+
+.toast {
+  transition: opacity 200ms ease, transform 200ms var(--ease-out);
+}
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+  .dialog,
+  .toast {
+    transform: none !important;
+  }
+}

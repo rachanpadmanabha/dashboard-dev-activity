@@ -1,55 +1,37 @@
-// src/components/PRProcessEfficiencyGaugeChart.tsx
 import React from "react";
-import { CircularProgressbar, buildStyles } from "react-circular-progressbar";
-import "react-circular-progressbar/dist/styles.css";
-import { data } from "../data";
-import { Tooltip } from "react-tooltip";
+import { people, teamTotal } from "../lib/metrics";
+import BarList from "./BarList";
 
-const PRProcessEfficiencyGaugeChart: React.FC = () => {
-  // Calculate PR efficiency
-  const openPRs = data.AuthorWorklog.rows.reduce((sum, row) => {
-    const prOpen = row.totalActivity.find((a) => a.name === "PR Open");
-    return sum + (prOpen ? parseInt(prOpen.value) : 0);
-  }, 0);
-
-  const mergedPRs = data.AuthorWorklog.rows.reduce((sum, row) => {
-    const prMerged = row.totalActivity.find((a) => a.name === "PR Merged");
-    return sum + (prMerged ? parseInt(prMerged.value) : 0);
-  }, 0);
-
-  const totalPRs = openPRs + mergedPRs;
-  const efficiency = totalPRs === 0 ? 0 : (mergedPRs / totalPRs) * 100; // Percentage
-
-  const styles = buildStyles({
-    pathColor: "#61CDBB",
-    textColor: "#333",
-    trailColor: "#d6d6d6",
-    strokeLinecap: "round",
-  });
-
-  return (
-    <>
-      <div
-        className="relative w-80 h-80 mx-auto my-4"
-        data-tooltip-id="prEfficiencyTooltip"
-      >
-        <CircularProgressbar
-          value={efficiency}
-          text={`${efficiency.toFixed(0)}%`}
-          styles={styles}
-        />
-
-        <h3 className="text-center mt-4">PR Process Efficiency</h3>
-
-        {/* Tooltip */}
-      </div>
-      <Tooltip
-        id="prEfficiencyTooltip"
-        place="top"
-        content={`Open PRs: ${openPRs}\nMerged PRs: ${mergedPRs}`}
-      />
-    </>
-  );
+const row = (label: string, opened = 0, merged = 0) => {
+  const total = opened + merged;
+  const value = total === 0 ? 0 : (merged / total) * 100;
+  return {
+    label,
+    value,
+    text: `${value.toFixed(0)}%`,
+    hint: `${merged} merged, ${opened} opened`,
+    color: "var(--act-merged)",
+  };
 };
+
+/** Merged PRs as a share of opened plus merged. */
+const PRProcessEfficiencyGaugeChart: React.FC = () => (
+  <>
+    <p className="mb-4 flex items-baseline gap-2">
+      <span className="text-2xl font-medium">
+        {row("", teamTotal("PR Open"), teamTotal("PR Merged")).text}
+      </span>
+      <span className="text-sm text-ink-2">
+        {teamTotal("PR Merged")} merged, {teamTotal("PR Open")} opened
+      </span>
+    </p>
+    <BarList
+      max={100}
+      rows={people
+        .map((p) => row(p.name, p.totals["PR Open"], p.totals["PR Merged"]))
+        .sort((a, b) => b.value - a.value)}
+    />
+  </>
+);
 
 export default PRProcessEfficiencyGaugeChart;

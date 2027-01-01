@@ -1,6 +1,6 @@
 # Developer Activity Dashboard
 
-This project is a single-page dashboard application built using React and TypeScript. The dashboard provides an interactive interface for visualizing developer activity data over the course of a week, including various activities like committing code, opening and merging pull requests, and attending meetings. The application fetches data dynamically and displays it using a series of charts and components.
+This project is a single-page dashboard application built using React and TypeScript. The dashboard provides an interactive interface for visualizing developer activity data over the course of a week, including various activities like committing code, opening and merging pull requests, and attending meetings. The data ships with the app in `src/data.ts` and is shown through a series of charts and tables.
 
 ## Table of Contents
 
@@ -21,10 +21,11 @@ This project is a single-page dashboard application built using React and TypeSc
 ## Features
 
 - **Interactive Data Visualization**: Visualize developer activities using interactive charts.
-- **Dynamic Data Fetching**: Fetch data to simulate real-world usage.
-- **Lazy Loading**: Implement lazy loading for charts to reduce initial load time.
+- **Working Days Grid**: See who was active on each day, and who has gone too long without a break.
+- **Light and Dark Themes**: Follow the device, or choose one in Settings.
+- **Lazy Loading**: Chart.js loads only on pages that draw a canvas chart.
 - **Tree Shaking**: Remove unused code from the production build for a leaner bundle.
-- **Responsive Design**: Optimized for various screen sizes with a responsive layout.
+- **Responsive Design**: Tab bar on phones, icon rail on tablets, sidebar on wide screens.
 - **Fixed Sidebar Navigation**: The sidebar remains fixed while allowing the main content to scroll.
 
 ## Tech Stack
@@ -69,89 +70,54 @@ This project is a single-page dashboard application built using React and TypeSc
    yarn dev
    ```
 
-The app will run in development mode. Open http://localhost:3000 to view it in the browser.
+The app will run in development mode. Open http://localhost:5173 to view it in the browser.
 
 ## Project Structure
 
 ```
-├── README.md
-├── eslint.config.js
-├── firebase.json
-├── index.html
-├── package-lock.json
-├── package.json
-├── postcss.config.js
-├── public
-│   └── vite.svg
+├── index.html            Sets the theme before first paint
+├── public                Favicon
 ├── src
-│   ├── App.css
-│   ├── App.tsx
-│   ├── assets
-│   │   └── react.svg
-│   ├── charts
-│   │   ├── ActiveDaysComparisonChart.tsx
-│   │   ├── ActivityChart.tsx
-│   │   ├── ActivityDistributionOverTimeChart.tsx
-│   │   ├── ActivityDistributionPieChart.tsx
-│   │   ├── BurnoutRisk.tsx
-│   │   ├── CodeReviewDistributionChart.tsx
-│   │   ├── CommitPatternsHeatmap.tsx
-│   │   ├── DayWiseActivity.tsx
-│   │   ├── DeveloperActivityCompositionChart.tsx
-│   │   ├── IncidentResponseTimeChart.tsx
-│   │   ├── PRProcessEfficiencyGaugeChart.tsx
-│   │   ├── TeamActivityOverTimeChart.tsx
-│   │   ├── TeamInteractionsNetworkGraph.tsx
-│   │   └── TotalActivity.tsx
-│   ├── components
-│   │   ├── BarChart.tsx
-│   │   ├── Header.tsx
-│   │   ├── InfoCards.tsx
-│   │   ├── LineChart.tsx
-│   │   ├── PieChart.tsx
-│   │   ├── Sidebar.tsx
-│   │   └── TopPerformerCard.tsx
+│   ├── assets/fonts      Self-hosted IBM Plex Sans
+│   ├── charts            Charts and data grids
+│   ├── components        Sidebar, page layout, dialog, toast
+│   ├── lib
+│   │   ├── logic.ts      Pure helpers, covered by tests
+│   │   ├── metrics.ts    Totals, days and dates derived from data.ts
+│   │   ├── theme.ts      Light, dark or system
+│   │   └── users.ts      Starting users, roles and statuses
+│   ├── pages             One file per route
 │   ├── data.ts
-│   ├── index.css
-│   ├── main.tsx
-│   ├── output.css
-│   ├── pages
-│   │   ├── Activity.tsx
-│   │   ├── NotFound.tsx
-│   │   ├── Overview.tsx
-│   │   ├── Settings.tsx
-│   │   └── Users.tsx
-│   ├── types.ts
-│   └── vite-env.d.ts
-├── tailwind.config.js
-├── tsconfig.app.json
-├── tsconfig.json
-├── tsconfig.node.json
-├── vite.config.ts
-└── webpack.config.js
+│   ├── index.css         Design tokens and shared styles
+│   └── types.ts
+├── tailwind.config.js    Maps the tokens to class names
+└── tests                 Run with `npm run test`
 ```
 
 ## Pages Overview
 
-1. **Activity Page**: Main hub for tracking developer activities throughout the week.
-2. **Overview Page**: High-level summary of key metrics and activities across the organization.
-3. **Settings Page**: Configure dashboard aspects like theme preferences and notification settings.
-4. **Users Page**: List of all developers and team members involved in the project.
+1. **Overview Page**: Working days, burnout risk and totals for each person.
+2. **Activity Page**: Team activity by day, by type and by developer.
+3. **Users Page**: Add, edit, remove, search and filter users. Search and filters are kept in the URL.
+4. **Settings Page**: Edit your profile and choose a theme. Security, language and notifications are not available yet.
 
 ## Charts Overview
 
-The `charts` directory contains various chart components, including:
+Rendered charts:
 
-1. Activity Distribution Pie Chart
-2. Activity Distribution Over Time Chart
-3. Developer Activity Composition Chart
-4. Code Review Distribution Chart
-5. PR Process Efficiency Gauge Chart
-6. Commit Patterns Heatmap
-7. Incident Response Time Chart
-8. Team Interactions Network Graph
-9. Active Days Comparison Chart
-10. Burnout Risk Chart
+1. Working days (`WorkingDays`)
+2. User activity over the week, sample data (`UserActivityChart`)
+3. Team activity over time (`TeamActivityOverTimeChart`)
+4. Commit patterns (`CommitPatternsHeatmap`)
+5. Activity by developer (`DeveloperActivityCompositionChart`)
+6. Activity distribution (`ActivityDistributionPieChart`)
+7. Code reviews (`CodeReviewDistributionChart`)
+8. Incidents resolved (`IncidentResponseTimeChart`)
+9. PR process efficiency (`PRProcessEfficiencyGaugeChart`)
+
+`charts/` also holds components that no page renders: `ActiveDaysComparisonChart`, `ActivityChart`, `ActivityDistributionOverTimeChart`, `BurnoutRisk`, `DayWiseActivity`, `TeamInteractionsNetworkGraph` and `TotalActivity`.
+
+Colours, themes and motion are CSS variables in `src/index.css`. All figures come from `src/lib/metrics.ts`.
 
 ## Performance Optimizations
 
@@ -173,7 +139,7 @@ This project uses Vite as the build tool. The main configuration files are:
 
 ## Running Tests
 
-To run tests (assuming you have set up testing):
+Tests use Node's built-in runner and import TypeScript directly, so they need Node.js 22.18 or later:
 
 ```bash
 npm run test

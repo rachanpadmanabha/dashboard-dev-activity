@@ -8,6 +8,7 @@ import {
   BarElement,
   CategoryScale,
   LinearScale,
+  TooltipItem,
 } from "chart.js";
 import { data } from "../data";
 
@@ -39,7 +40,7 @@ const ActiveDaysComparisonChart: React.FC = () => {
     plugins: {
       tooltip: {
         callbacks: {
-          label: function (tooltipItem: any) {
+          label: function (tooltipItem: TooltipItem<"bar">) {
             return `Active Days: ${tooltipItem.raw}`;
           },
         },
